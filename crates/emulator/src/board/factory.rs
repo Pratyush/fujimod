@@ -283,6 +283,25 @@ pub fn validate_engine(
     Ok(())
 }
 
+/// The engines needed to reach a requested AArch64 execution backend from EL3.
+/// Backend capability decisions belong here; boot callers carry this plan to
+/// the source and receiving boards without selecting implementations themselves.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct El3Handover {
+    pub source: RunEngine,
+    pub target: RunEngine,
+}
+
+pub fn el3_handover(engine: RunEngine) -> Option<El3Handover> {
+    match engine {
+        RunEngine::Unicorn => None,
+        RunEngine::Hypervisor => Some(El3Handover {
+            source: RunEngine::Unicorn,
+            target: engine,
+        }),
+    }
+}
+
 pub(super) struct Engines {
     #[cfg(any(
         all(target_arch = "x86_64", target_os = "linux", feature = "dynarmic"),

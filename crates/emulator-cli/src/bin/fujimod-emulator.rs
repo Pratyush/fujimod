@@ -1808,13 +1808,25 @@ mod tests {
             ..Default::default()
         };
         assert!(actions.refuse("XP5", true, false, true, true, true).is_ok());
-        assert!(actions.refuse("EXR II", false, false, false, false, false).is_err());
-        assert!(actions.refuse("application-profile", false, true, true, true, false).is_err());
+        assert!(
+            actions
+                .refuse("EXR II", false, false, false, false, false)
+                .is_err()
+        );
+        assert!(
+            actions
+                .refuse("application-profile", false, true, true, true, false)
+                .is_err()
+        );
         let with_raw_power = Actions {
             power: vec!["1000:0=1024".into()],
             ..actions
         };
-        assert!(with_raw_power.refuse("XP5", true, false, true, true, true).is_err());
+        assert!(
+            with_raw_power
+                .refuse("XP5", true, false, true, true, true)
+                .is_err()
+        );
     }
 
     #[test]

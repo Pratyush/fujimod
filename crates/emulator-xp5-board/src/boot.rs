@@ -2912,7 +2912,9 @@ impl Layout {
     ) -> Self {
         let hvf = engine == RunEngine::Hypervisor;
         let a64 = windows_as.is_none()
-            && a64_setting.unwrap_or(cfg!(target_os = "linux") && !hvf && dynarmic_a64_available && starts_below_el3);
+            && a64_setting.unwrap_or(
+                cfg!(target_os = "linux") && !hvf && dynarmic_a64_available && starts_below_el3,
+            );
         let windows_for = |hvf: bool| {
             mode == Mode::Strict
                 && policy == fujimod_emulator_cpu::ExecutionPolicy::Interactive
@@ -3957,6 +3959,24 @@ mod tests {
 mod handover_layout_tests {
     use super::{Layout, Mode, RunEngine};
 
+    #[test]
+    fn an_el3_start_never_automatically_selects_dynarmic() {
+        let layout = Layout::choose(
+            RunEngine::Unicorn,
+            None,
+            Mode::Strict,
+            fujimod_emulator_cpu::ExecutionPolicy::Interactive,
+            None,
+            None,
+            true,
+            true,
+            false,
+        );
+        assert!(!layout.a64);
+        assert!(!layout.parallel_windows);
+        assert!(layout.device_domains);
+    }
+
     // Engine handover layout, adapted from justjake/fujimod#1147 (0c00899710).
     #[test]
     fn a_handover_source_lays_out_its_device_graph_as_the_receiving_engine_does() {
@@ -4023,6 +4043,7 @@ mod handover_layout_tests {
                             windows,
                             true,
                             dynarmic,
+                            true,
                         )
                     };
                     let plain = choose(Exact, None, None);

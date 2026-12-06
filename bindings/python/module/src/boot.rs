@@ -51,7 +51,7 @@ impl Boot for CatalogBoot {
                 .execution
                 .as_ref()
                 .is_some_and(|execution| {
-                    execution.engine == fujimod_catalog_configuration::RunEngine::Hypervisor
+                    fujimod_emulator::board::factory::el3_handover(execution.engine).is_some()
                 })
                 && matches!(
                     resolved.start,

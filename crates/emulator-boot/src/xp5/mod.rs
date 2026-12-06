@@ -57,7 +57,7 @@ pub struct Startup {
 pub enum Handover {
     /// Runs the boot ROM and card stages on Unicorn, with the device graph of
     /// the Hypervisor board that will receive its state.
-    Source,
+    Source(fujimod_catalog_configuration::RunEngine),
     /// The Hypervisor board that receives it. Its A53 reset state is an EL1
     /// placeholder; the handed-over state replaces it before anything runs.
     Target,
