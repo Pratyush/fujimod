@@ -793,6 +793,7 @@ fn block_register_layouts(
             | BlockDevice::Pl022 { .. }
             | BlockDevice::Completion { .. }
             | BlockDevice::VideoCodec { .. }
+            | BlockDevice::RawEncoder { .. }
             | BlockDevice::ImagingBuffer { .. }
             | BlockDevice::BootControl { .. }
             | BlockDevice::Xp5ImagingStatistics { .. }

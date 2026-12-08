@@ -2834,6 +2834,32 @@
         },
         {
           "additionalProperties": false,
+          "description": "Lossless RAW encoder with register-programmed image DMA.",
+          "properties": {
+            "basis": {
+              "description": "Declared basis.",
+              "type": "string"
+            },
+            "completion_ticks": {
+              "description": "Virtual ticks from a request to completion; not measured hardware timing.",
+              "format": "uint64",
+              "minimum": 0,
+              "type": "integer"
+            },
+            "model": {
+              "const": "raw_encoder",
+              "type": "string"
+            }
+          },
+          "required": [
+            "model",
+            "completion_ticks",
+            "basis"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
           "description": "Video codec page.",
           "properties": {
             "basis": {

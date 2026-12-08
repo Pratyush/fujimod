@@ -12,39 +12,16 @@
     }
   ],
   "device": {
-    "model": "completion",
-    "starts": [
-      {
-        "offset": 0,
-        "mask": 1
-      },
-      {
-        "offset": 256,
-        "mask": 1
-      }
-    ],
-    "completion": [
-      {
-        "offset": 4,
-        "set": 65537
-      }
-    ],
-    "ack": {
-      "offset": 4,
-      "mode": "w1c"
-    },
-    "delay_ticks": 200000,
-    "basis": "completion handshake"
+    "model": "raw_encoder",
+    "completion_ticks": 200000,
+    "basis": "register-programmed lossless X-Trans DMA with separate initialization and encode completion"
   },
   "registers": [
     {
       "name": "command",
       "offset": 0,
       "width_bytes": 4,
-      "access": "read-write",
-      "reads": {
-        "kind": "self-clearing"
-      }
+      "access": "read-write"
     }
   ],
   "evidence": [

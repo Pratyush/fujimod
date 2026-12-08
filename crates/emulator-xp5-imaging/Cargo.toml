@@ -12,6 +12,7 @@ license.workspace = true
 doctest = false
 
 [dependencies]
+fujimod-raw-codec.workspace = true
 fujimod-emulator-imaging.workspace = true
 fujimod-emulator-sensor-input.workspace = true
 fujimod-emulator-xp5-io.workspace = true

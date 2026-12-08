@@ -842,6 +842,13 @@ pub enum BlockDevice {
         /// Declared basis.
         basis: String,
     },
+    /// Lossless RAW encoder with register-programmed image DMA.
+    RawEncoder {
+        /// Virtual ticks from a request to completion; not measured hardware timing.
+        completion_ticks: u64,
+        /// Declared basis.
+        basis: String,
+    },
     /// Video codec page.
     VideoCodec {
         /// Declared basis.
@@ -1132,6 +1139,7 @@ impl BlockDevice {
                         | BlockDevice::ImagingRzl2 { .. }
                         | BlockDevice::ImagingResz { .. }
                         | BlockDevice::VideoCodec { .. }
+                        | BlockDevice::RawEncoder { .. }
                         | BlockDevice::ImagingBuffer { .. }
                         | BlockDevice::ImagingDsp { .. }
                         | BlockDevice::Completion { .. }

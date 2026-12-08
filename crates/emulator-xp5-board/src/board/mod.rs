@@ -585,6 +585,29 @@ fn register_with_resources(
         "jpeg-encoder" => jpeg::register(bus, window)?,
         "jpeg-decoder" => jpeg::register_decoder(bus, window)?,
         "xp5-codec" => codec::register(bus, window)?,
+        "xp5-raw-encoder" => {
+            #[derive(serde::Deserialize)]
+            #[serde(deny_unknown_fields)]
+            struct Options {
+                irq: u32,
+                completion_ticks: u64,
+            }
+            if window.size != 0x1000 {
+                return Err("invalid RAW encoder window".into());
+            }
+            let options: Options = toml::Value::Table(window.options.clone())
+                .try_into()
+                .map_err(|e| format!("RAW encoder options: {e}"))?;
+            bus.register(
+                window.base,
+                window.size,
+                Box::new(fujimod_emulator_xp5_imaging::raw_encoder::RawEncoder::new(
+                    window.base,
+                    options.irq,
+                    options.completion_ticks,
+                )?),
+            )?;
+        }
         "panel-spi" => {
             if window.base != 0xff919000 || window.size != 0x1000 {
                 return Err("invalid SPI9 panel window".into());

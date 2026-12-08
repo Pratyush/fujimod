@@ -429,6 +429,7 @@ type BlockDevice = (
     | BlockDeviceVariant96
     | BlockDeviceVariant97
     | BlockDeviceVariant98
+    | BlockDeviceVariant99
 )
 
 
@@ -1029,37 +1030,43 @@ class BlockDeviceVariant91(TypedDict, total=False):
 
 class BlockDeviceVariant92(TypedDict, total=False):
     basis: Required[str]
-    model: Required[Literal["video_codec"]]
+    completion_ticks: Required[int]
+    model: Required[Literal["raw_encoder"]]
 
 
 class BlockDeviceVariant93(TypedDict, total=False):
+    basis: Required[str]
+    model: Required[Literal["video_codec"]]
+
+
+class BlockDeviceVariant94(TypedDict, total=False):
     basis: Required[str]
     direct_flash_straps: Required[int]
     model: Required[Literal["boot_control"]]
 
 
-class BlockDeviceVariant94(TypedDict, total=False):
+class BlockDeviceVariant95(TypedDict, total=False):
     basis: Required[str]
     model: Required[Literal["imaging_buffer"]]
 
 
-class BlockDeviceVariant95(TypedDict, total=False):
+class BlockDeviceVariant96(TypedDict, total=False):
     basis: Required[str]
     handshake: NotRequired[CompletionHandshake | None]
     model: Required[Literal["imaging_dsp"]]
 
 
-class BlockDeviceVariant96(TypedDict, total=False):
+class BlockDeviceVariant97(TypedDict, total=False):
     basis: Required[str]
     model: Required[Literal["bank_command"]]
 
 
-class BlockDeviceVariant97(TypedDict, total=False):
+class BlockDeviceVariant98(TypedDict, total=False):
     basis: Required[str]
     model: Required[Literal["unmodeled_bus_drain"]]
 
 
-class BlockDeviceVariant98(TypedDict, total=False):
+class BlockDeviceVariant99(TypedDict, total=False):
     basis: Required[str]
     model: Required[Literal["register_storage"]]
 

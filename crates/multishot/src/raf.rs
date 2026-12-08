@@ -5,14 +5,14 @@
 //! raw section. The raw section is a TIFF stream whose Fuji directory (tag
 //! 0xf000) gives the stored plane size, sample depth, data offset, data length
 //! and black levels. Uncompressed 16-bit-container planes are read in place;
-//! lossless compressed planes are decoded by [`crate::raf_lossless`] on first
+//! lossless compressed planes are decoded by [`fujimod_raw_codec`] on first
 //! use into a temporary uncompressed copy. Lossy compressed planes are
 //! refused.
 
-use crate::raf_lossless;
 use crate::source::{Calibration, Exposure, FrameSource};
 use crate::tiff::{Tiff, find};
 use crate::xtrans::XTrans;
+use fujimod_raw_codec as raw_codec;
 use std::fs::File;
 use std::io::{self, Read, Seek, SeekFrom};
 use std::path::{Path, PathBuf};
@@ -249,7 +249,7 @@ impl Raf {
         }
         if compression == Compression::Lossless {
             let head = read_at(&mut file, data_offset, 16.min(data_len as usize))?;
-            let h = raf_lossless::read_header(&head).map_err(|e| bad(e.to_string()))?;
+            let h = raw_codec::read_header(&head).map_err(|e| bad(e.to_string()))?;
             if (h.width, h.height, h.bits) != (raw_width, raw_height, bits) {
                 return Err(bad(format!(
                     "compressed RAF plane header says {}x{} at {} bits; the Fuji directory says \
@@ -344,7 +344,7 @@ impl Raf {
         let mut file = File::open(&self.path)?;
         let stream = read_at(&mut file, self.data_offset, self.data_len as usize)?;
         let mut plane = vec![0u16; self.raw_width * self.raw_height];
-        raf_lossless::decode(&stream, &self.cfa_raw.rows(), &mut plane)
+        raw_codec::decode(&stream, &self.cfa_raw.rows(), &mut plane)
             .map_err(|e| bad(format!("{}: {e}", self.path.display())))?;
         drop(stream);
         let decoded = DecodedPlane {
@@ -438,14 +438,15 @@ impl RafFixture<'_> {
     /// Writes the fixture with its plane in lossless compressed form.
     #[cfg(test)]
     fn write_lossless(&self, path: impl AsRef<Path>, strip_width: usize) -> io::Result<()> {
-        let stream = raf_lossless::encode(
+        let stream = raw_codec::encode(
             self.data,
             self.raw_width,
             self.raw_height,
             strip_width,
             &self.cfa_raw.rows(),
             self.bits,
-        );
+        )
+        .map_err(io::Error::other)?;
         self.write_with_plane(path, &stream)
     }
 

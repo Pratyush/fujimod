@@ -1,4 +1,4 @@
-//! Decoder for Fujifilm's lossless compressed X-Trans RAF planes.
+//! Lossless compression and decoding of X-Trans RAW planes.
 //!
 //! # Stream layout
 //!
@@ -61,6 +61,8 @@ pub enum Refusal {
     /// The stream is inconsistent with its header or with itself.
     Corrupt(String),
 }
+
+impl std::error::Error for Refusal {}
 
 impl std::fmt::Display for Refusal {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
@@ -726,8 +728,7 @@ pub fn decode(stream: &[u8], cfa: &[[u8; 6]; 6], out: &mut [u16]) -> Result<Stre
     Ok(h)
 }
 
-/// MSB-first bit writer for the test encoder.
-#[cfg(test)]
+/// MSB-first bit writer.
 #[derive(Default)]
 struct BitWriter {
     out: Vec<u8>,
@@ -735,7 +736,6 @@ struct BitWriter {
     have: u32,
 }
 
-#[cfg(test)]
 impl BitWriter {
     fn put(&mut self, n: u32, v: u32) {
         for i in (0..n).rev() {
@@ -760,7 +760,6 @@ impl BitWriter {
     }
 }
 
-#[cfg(test)]
 impl Coder for BitWriter {
     fn residual(&mut self, p: &Params, c: &mut Context, wanted: i32) -> Result<i32, Refusal> {
         let code = if wanted >= 0 {
@@ -784,19 +783,44 @@ impl Coder for BitWriter {
     }
 }
 
-/// Test encoder: codes `plane` (`width * height`) the way `decode`
-/// reads it.
-#[cfg(test)]
-pub(crate) fn encode(
+/// Encode a row-major 14-bit plane. Geometry, sample range and the CFA
+/// mapping are checked before coding; no metadata or file container is added.
+pub fn encode(
     plane: &[u16],
     width: usize,
     height: usize,
     strip_width: usize,
     cfa: &[[u8; 6]; 6],
     bits: u32,
-) -> Vec<u8> {
-    let p = Params::new(bits);
+) -> Result<Vec<u8>, Refusal> {
+    let invalid = || corrupt("invalid encoder geometry or sample range");
+    if bits != 14
+        || width == 0
+        || height < 6
+        || strip_width < 6
+        || !width.is_multiple_of(6)
+        || !height.is_multiple_of(6)
+        || !strip_width.is_multiple_of(6)
+        || width > u16::MAX as usize
+        || height > u16::MAX as usize
+        || strip_width > u16::MAX as usize
+        || width.checked_mul(height) != Some(plane.len())
+        || width.div_ceil(strip_width) > u8::MAX as usize
+        || width.div_ceil(strip_width) * strip_width > u16::MAX as usize
+        || plane.iter().any(|&v| v >= (1 << bits))
+        || cfa.iter().flatten().any(|&c| c > 2)
+    {
+        return Err(invalid());
+    }
     let slots = tile_slots(cfa);
+    let mut seen = [[false; 4]; LINES];
+    for &(line, slot) in slots.iter().flatten() {
+        if seen[line][slot] {
+            return Err(corrupt("CFA sites overlap in the coded lines"));
+        }
+        seen[line][slot] = true;
+    }
+    let p = Params::new(bits);
     let strip_count = width.div_ceil(strip_width);
     let line_width = strip_width * 2 / 3;
     let mut coded_strips = Vec::new();
@@ -813,15 +837,15 @@ pub(crate) fn encode(
                     s.wanted[at] = plane[(6 * g + r) * width + x0 + x] as i32;
                 }
             }
-            s.group().unwrap();
+            s.group()?;
             for (r, tile_row) in slots.iter().enumerate() {
                 for x in 0..real {
                     let (l, slot) = tile_row[x % 6];
-                    assert_eq!(
-                        s.get(l, line_position(x, slot) as isize),
-                        plane[(6 * g + r) * width + x0 + x] as i32,
-                        "encoder failed to reproduce a site"
-                    );
+                    if s.get(l, line_position(x, slot) as isize)
+                        != i32::from(plane[(6 * g + r) * width + x0 + x])
+                    {
+                        return Err(corrupt("CFA layout cannot be encoded losslessly"));
+                    }
                 }
             }
             s.rotate();
@@ -844,12 +868,31 @@ pub(crate) fn encode(
     for s in coded_strips {
         out.extend_from_slice(&s);
     }
-    out
+    Ok(out)
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn encoder_refuses_invalid_input_before_coding() {
+        let plane = vec![0; 48 * 12];
+        for (width, height, strip, bits) in [
+            (0, 12, 24, 14),
+            (48, 11, 24, 14),
+            (48, 12, 0, 14),
+            (48, 12, 25, 14),
+            (48, 12, 24, 12),
+            (usize::MAX, 12, 24, 14),
+            (48, usize::MAX, 24, 14),
+        ] {
+            assert!(encode(&plane, width, height, strip, &CFA, bits).is_err());
+        }
+        assert!(encode(&plane[..100], 48, 12, 24, &CFA, 14).is_err());
+        assert!(encode(&vec![16384; 48 * 12], 48, 12, 24, &CFA, 14).is_err());
+        assert!(encode(&plane, 48, 12, 24, &[[1; 6]; 6], 14).is_err());
+    }
 
     const CFA: [[u8; 6]; 6] = [
         [1, 1, 0, 1, 1, 2],
@@ -895,7 +938,7 @@ mod tests {
         for (width, height, strip, bits) in [(96, 48, 48, 14), (120, 36, 48, 14), (72, 30, 18, 14)]
         {
             let src = plane(width, height, bits);
-            let stream = encode(&src, width, height, strip, &CFA, bits);
+            let stream = encode(&src, width, height, strip, &CFA, bits).unwrap();
             let mut out = vec![0u16; width * height];
             let h = decode(&stream, &CFA, &mut out).unwrap();
             assert_eq!((h.width, h.height, h.bits), (width, height, bits));
@@ -920,7 +963,7 @@ mod tests {
                 }
             })
             .collect();
-        let stream = encode(&src, width, height, 24, &CFA, 14);
+        let stream = encode(&src, width, height, 24, &CFA, 14).unwrap();
         let mut out = vec![0u16; width * height];
         decode(&stream, &CFA, &mut out).unwrap();
         assert!(out == src);
@@ -930,7 +973,7 @@ mod tests {
     fn corrupted_streams_are_refused() {
         let (width, height) = (96, 48);
         let src = plane(width, height, 14);
-        let stream = encode(&src, width, height, 48, &CFA, 14);
+        let stream = encode(&src, width, height, 48, &CFA, 14).unwrap();
         let first = (HEADER_BYTES + 4 * 2).next_multiple_of(16);
         let strip0 = u32::from_be_bytes(stream[16..20].try_into().unwrap()) as usize;
         // The format carries no checksum. A flipped bit that desynchronizes
@@ -975,7 +1018,7 @@ mod tests {
 
     #[test]
     fn header_variants_are_refused() {
-        let stream = encode(&plane(48, 12, 14), 48, 12, 24, &CFA, 14);
+        let stream = encode(&plane(48, 12, 14), 48, 12, 24, &CFA, 14).unwrap();
         let mut out = vec![0u16; 48 * 12];
         let mut lossy = stream.clone();
         lossy[2] = 0;

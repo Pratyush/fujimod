@@ -3463,6 +3463,7 @@ dependencies = [
  "fujimod-emulator-imaging",
  "fujimod-emulator-sensor-input",
  "fujimod-emulator-xp5-io",
+ "fujimod-raw-codec",
  "fujimod-workspace-hack",
  "serde",
  "serde_json",
@@ -3700,6 +3701,7 @@ dependencies = [
 name = "fujimod-multishot"
 version = "0.1.0"
 dependencies = [
+ "fujimod-raw-codec",
  "fujimod-workspace-hack",
  "png",
  "serde",
@@ -3946,6 +3948,13 @@ dependencies = [
  "fujimod-workspace-hack",
  "pyo3",
  "serde_json",
+]
+
+[[package]]
+name = "fujimod-raw-codec"
+version = "0.1.0"
+dependencies = [
+ "fujimod-workspace-hack",
 ]
 
 [[package]]
