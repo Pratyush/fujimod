@@ -52,6 +52,8 @@ fn fixture(seed: usize) -> (RawEncoder, RecordingHost, Vec<u16>) {
     assert_eq!(advance(&mut device, &mut host, 20), None);
     assert_eq!(read(&mut device, &mut host, 4), INIT_DONE);
     set(&mut device, &mut host, 4, INIT_DONE);
+    // Initialization request may be cleared after the completion IRQ.
+    set(&mut device, &mut host, 0x100, 0);
     for (offset, value) in [
         (0x80, 0x111),
         (0x84, STRIDE as u32),

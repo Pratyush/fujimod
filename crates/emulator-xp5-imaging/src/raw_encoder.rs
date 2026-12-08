@@ -96,6 +96,7 @@ struct State {
     pending: Option<Pending>,
     status: u32,
     bytes: u32,
+    initialized: bool,
     line: bool,
 }
 
@@ -152,7 +153,7 @@ impl RawEncoder {
             || self.word(0x94) != 0
             || self.word(0xa0) != 0
             || self.word(0x104) != 0x10001
-            || self.word(0x100) != 1
+            || !self.state.initialized
         {
             return Err(
                 "RAW encoder requires initialized 14-bit lossless X-Trans with zero input offsets"
@@ -262,6 +263,7 @@ impl Device for RawEncoder {
             self.state.pending = None;
             self.state.status = 0;
             self.state.bytes = 0;
+            self.state.initialized = false;
             self.state.words.insert(0, 0);
             self.state.words.insert(0x100, 0);
         } else if offset == 0 && value == 1 || offset == 0x100 && value == 1 {
@@ -301,7 +303,10 @@ impl Device for RawEncoder {
         }
         let pending = self.state.pending.take().expect("checked deadline");
         match pending.work {
-            Work::Initialize => self.state.status |= INIT_DONE,
+            Work::Initialize => {
+                self.state.initialized = true;
+                self.state.status |= INIT_DONE;
+            }
             Work::Encode(image) => match Self::encode(cx, &image) {
                 Ok(bytes) => {
                     self.state.bytes = bytes;
