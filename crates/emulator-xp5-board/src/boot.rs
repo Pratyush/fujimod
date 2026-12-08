@@ -2174,6 +2174,18 @@ fn block_window(
             }
             "completion-stub"
         }
+        BlockDevice::RawEncoder {
+            completion_ticks, ..
+        } => {
+            options.insert("completion_ticks".into(), integer(*completion_ticks));
+            options.insert(
+                "irq".into(),
+                integer(u64::from(irq("irq").ok_or_else(|| {
+                    format!("block {} declares no interrupt", block.id)
+                })?)),
+            );
+            "xp5-raw-encoder"
+        }
         BlockDevice::VideoCodec { .. } => {
             options.insert(
                 "irq".into(),

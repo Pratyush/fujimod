@@ -18,7 +18,7 @@ are refused.
    bit depth 0xf003, data offset and length 0xf007/8, black levels 0xf00a).
    Exposure time, f-number, ISO, bias, focal length and capture time come
    from the embedded JPEG's EXIF. Lossless compressed planes are decoded
-   (`raf_lossless.rs`, below) on first use into a temporary uncompressed
+   (`fujimod-raw-codec`, below) on first use into a temporary uncompressed
    copy; lossy compressed planes are refused with a message naming the
    setting to change. Rows are read on demand, so no frame is held whole.
 2. **Alignment** (`align.rs`, `fit.rs`): every 3x3 block of the X-Trans grid
@@ -399,7 +399,7 @@ commanded, 0.291 for the home frame alone and 0.302 for Markesteijn-3.
 
 ## Lossless compressed RAFs
 
-`raf_lossless.rs` decodes the planes the camera writes with RAW RECORDING set
+`fujimod-raw-codec` decodes the planes the camera writes with RAW RECORDING set
 to LOSSLESS COMPRESSED. The plane is split into vertical strips (768 sites
 wide on the X-H2S, nine per frame) that decode independently and in
 parallel. Each six-row group of a strip is rearranged into color lines, and

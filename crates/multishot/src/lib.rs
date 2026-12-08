@@ -6,7 +6,7 @@
 //! Wronski et al., "Handheld Multi-Frame Super-Resolution" (2019), on X-Trans
 //! CFA data.
 //!
-//! - [`raf`] reads X-Trans RAFs; [`raf_lossless`] decodes lossless compressed
+//! - [`raf`] reads X-Trans RAFs; [`fujimod_raw_codec`] decodes lossless compressed
 //!   planes.
 //! - [`align`] registers each frame to a reference on block-luma pyramids;
 //!   [`pixelshift`] turns commanded sensor offsets into its priors and
@@ -31,7 +31,6 @@ pub mod plan;
 pub mod plane;
 pub mod preview;
 pub mod raf;
-pub mod raf_lossless;
 pub mod source;
 pub mod synthetic;
 pub mod tiff;

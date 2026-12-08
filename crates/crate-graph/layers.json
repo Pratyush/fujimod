@@ -82,6 +82,7 @@
       "fujimod-python-service",
       "fujimod-python-usb",
       "fujimod-python-usb-base",
+      "fujimod-raw-codec",
       "fujimod-remote"
     ],
     "final": [
