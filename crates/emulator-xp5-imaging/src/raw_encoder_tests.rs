@@ -54,6 +54,8 @@ fn fixture(seed: usize) -> (RawEncoder, RecordingHost, Vec<u16>) {
     set(&mut device, &mut host, 4, INIT_DONE);
     // Initialization request may be cleared after the completion IRQ.
     set(&mut device, &mut host, 0x100, 0);
+    // The per-job soft reset preserves the completed initialization.
+    set(&mut device, &mut host, 0, 0x100);
     for (offset, value) in [
         (0x80, 0x111),
         (0x84, STRIDE as u32),
@@ -168,11 +170,10 @@ fn busy_start_refuses_and_reset_cancels_dma_and_irq() {
     assert_eq!(host.ram, ram);
     assert_eq!(read(&mut device, &mut host, 4), 0);
     assert_eq!(read(&mut device, &mut host, 0xa4), 0);
-    assert!(
-        write(&mut device, &mut host, 0, 1)
-            .unwrap()
-            .contains("initialized")
-    );
+    // Soft reset aborts this job, but the next job needs no new initialization.
+    set(&mut device, &mut host, 0, 1);
+    assert_eq!(advance(&mut device, &mut host, 120), None);
+    assert_eq!(read(&mut device, &mut host, 4), ENCODE_DONE);
 }
 
 #[test]
@@ -239,4 +240,20 @@ fn insufficient_output_and_unmapped_dma_do_not_report_success() {
         assert_eq!(read(&mut device, &mut host, 0xa4), 0);
         assert!(host.irqs.is_empty());
     }
+}
+
+#[test]
+fn power_on_and_cancelled_initialization_are_not_ready() {
+    let mut device = RawEncoder::new(BASE, 37, 20).unwrap();
+    let mut host = RecordingHost::default();
+    assert!(
+        write(&mut device, &mut host, 0, 1)
+            .unwrap()
+            .contains("initialized")
+    );
+    set(&mut device, &mut host, 0x100, 1);
+    set(&mut device, &mut host, 0, 0x100);
+    assert_eq!(advance(&mut device, &mut host, 100), None);
+    assert!(!device.state.initialized);
+    assert_eq!(read(&mut device, &mut host, 4), 0);
 }

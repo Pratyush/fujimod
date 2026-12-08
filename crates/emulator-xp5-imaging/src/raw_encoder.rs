@@ -4,7 +4,7 @@
 //! visible at the declared completion tick, before its interrupt. Reads and
 //! snapshots never perform work. The delay is a model input, not measured timing.
 //!
-//! +00: reset bit 8 / encode bit 0; +04: W1C status; +08: interrupt mask
+//! +00: per-job reset bit 8 (preserves initialization) / encode bit 0; +04: W1C status; +08: interrupt mask
 //! (one masks); +80: lossless bit 8, X-Trans bit 4, depth 1 for 14 bits;
 //! +84: stride in samples; +88: height/rounded width; +8c: group/strip last
 //! indices; +90: height/width; +94: input offsets (zero only); +98: lossy
@@ -263,9 +263,7 @@ impl Device for RawEncoder {
             self.state.pending = None;
             self.state.status = 0;
             self.state.bytes = 0;
-            self.state.initialized = false;
             self.state.words.insert(0, 0);
-            self.state.words.insert(0x100, 0);
         } else if offset == 0 && value == 1 || offset == 0x100 && value == 1 {
             if self.state.pending.is_some() {
                 return cx.unsupported("RAW encoder start while busy");
